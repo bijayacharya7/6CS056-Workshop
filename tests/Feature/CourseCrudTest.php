@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Course;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -12,6 +13,8 @@ class CourseCrudTest extends TestCase
 
     public function test_course_resource_routes_render_the_shared_layout_and_complete_crud(): void
     {
+        $this->actingAs(User::factory()->create());
+
         $this->get(route('courses.index'))
             ->assertOk()
             ->assertSee('Training Institute Management System')
@@ -78,6 +81,8 @@ class CourseCrudTest extends TestCase
 
     public function test_course_validation_rejects_invalid_duration_fee_and_difficulty(): void
     {
+        $this->actingAs(User::factory()->create());
+
         $this->from(route('courses.create'))
             ->followingRedirects()
             ->post(route('courses.store'), [
@@ -97,13 +102,19 @@ class CourseCrudTest extends TestCase
 
     public function test_course_resource_binding_returns_not_found_for_missing_courses(): void
     {
+        $this->actingAs(User::factory()->create());
+
         $this->get(route('courses.show', 999999))->assertNotFound();
     }
 
     public function test_course_content_is_escaped_in_the_details_page(): void
     {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
         $scriptTag = '<script>alert(1)</script>';
         $course = Course::create([
+            'user_id' => $user->id,
             'name' => $scriptTag,
             'description' => $scriptTag,
             'duration' => 1,

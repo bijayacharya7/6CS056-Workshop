@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Student;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -12,6 +13,8 @@ class StudentCrudTest extends TestCase
 
     public function test_student_resource_routes_render_the_shared_layout_and_complete_crud(): void
     {
+        $this->actingAs(User::factory()->create());
+
         $this->get(route('students.index'))
             ->assertOk()
             ->assertSee('Training Institute Management System')
@@ -84,6 +87,8 @@ class StudentCrudTest extends TestCase
 
     public function test_student_validation_rejects_duplicate_emails_without_changing_records(): void
     {
+        $this->actingAs(User::factory()->create());
+
         $existingStudent = Student::create([
             'name' => 'Existing Student',
             'email' => 'existing@example.test',
@@ -126,11 +131,15 @@ class StudentCrudTest extends TestCase
 
     public function test_student_resource_binding_returns_not_found_for_missing_students(): void
     {
+        $this->actingAs(User::factory()->create());
+
         $this->get(route('students.show', 999999))->assertNotFound();
     }
 
     public function test_student_content_is_escaped_in_the_details_page(): void
     {
+        $this->actingAs(User::factory()->create());
+
         $scriptTag = '<script>alert(1)</script>';
         $student = Student::create([
             'name' => $scriptTag,
