@@ -10,5 +10,7 @@
         <x-form-input name="password_confirmation" label="Confirm Password" type="password" />
 
         <button type="submit" class="btn">Register</button>
+        <a href="{{ route('login') }}">Already have an account?</a>
+
     </form>
 </x-layouts.app>

@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Student;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -47,12 +49,38 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
-        $user = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => $validated['password'],
-            'role' => 'user',
-        ]);
+        $user = DB::transaction(function () use ($validated): User {
+            $student = Student::query()
+                ->where('email', $validated['email'])
+                ->first();
+
+            if ($student?->user_id !== null) {
+                throw ValidationException::withMessages([
+                    'email' => 'This email is already linked to a student account.',
+                ]);
+            }
+
+            $user = User::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => $validated['password'],
+                'role' => 'user',
+            ]);
+
+            if ($student) {
+                $student->update([
+                    'user_id' => $user->id,
+                    'name' => $user->name,
+                ]);
+            } else {
+                $user->students()->create([
+                    'name' => $user->name,
+                    'email' => $user->email,
+                ]);
+            }
+
+            return $user;
+        });
 
         Auth::login($user);
         $request->session()->regenerate();

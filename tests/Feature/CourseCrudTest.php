@@ -13,7 +13,8 @@ class CourseCrudTest extends TestCase
 
     public function test_course_resource_routes_render_the_shared_layout_and_complete_crud(): void
     {
-        $this->actingAs(User::factory()->create());
+        $user = User::factory()->create();
+        $this->actingAs($user);
 
         $this->get(route('courses.index'))
             ->assertOk()
@@ -35,13 +36,20 @@ class CourseCrudTest extends TestCase
             'is_active' => 1,
         ];
 
-        $this->post(route('courses.store'), $attributes)
+        $this->post(route('courses.store'), [
+            ...$attributes,
+            'user_id' => 999999,
+        ])
             ->assertRedirect(route('courses.index'))
             ->assertSessionHas('success', 'Course Laravel Basics created successfully!');
 
         $course = Course::query()->where('name', $attributes['name'])->firstOrFail();
 
         $this->assertDatabaseHas('courses', $attributes);
+        $this->assertDatabaseHas('courses', [
+            'id' => $course->id,
+            'user_id' => $user->id,
+        ]);
 
         $this->get(route('courses.index'))
             ->assertOk()

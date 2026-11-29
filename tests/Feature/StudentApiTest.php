@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Student;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -12,6 +13,8 @@ class StudentApiTest extends TestCase
 
     public function test_student_api_resource_supports_crud_and_returns_expected_json(): void
     {
+        $this->actingAs(User::factory()->create());
+
         $attributes = [
             'name' => 'Morgan Student',
             'email' => 'morgan@example.test',
@@ -72,6 +75,8 @@ class StudentApiTest extends TestCase
 
     public function test_student_api_returns_422_when_required_fields_are_missing(): void
     {
+        $this->actingAs(User::factory()->create());
+
         $this->postJson(route('api.students.store'), [])
             ->assertUnprocessable()
             ->assertInvalid(['name', 'email', 'phone']);
@@ -81,12 +86,15 @@ class StudentApiTest extends TestCase
 
     public function test_student_api_returns_422_when_email_is_already_in_use(): void
     {
-        $student = Student::create([
+        $owner = User::factory()->create();
+        $this->actingAs($owner);
+
+        $student = $owner->students()->create([
             'name' => 'Another Student',
             'email' => 'another@example.test',
             'phone' => '555-0204',
         ]);
-        Student::create([
+        $owner->students()->create([
             'name' => 'Existing Student',
             'email' => 'existing@example.test',
             'phone' => '555-0202',

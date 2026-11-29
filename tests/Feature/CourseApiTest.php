@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Course;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -12,6 +13,8 @@ class CourseApiTest extends TestCase
 
     public function test_course_api_resource_supports_crud_and_returns_expected_json(): void
     {
+        $this->actingAs(User::factory()->create());
+
         $attributes = [
             'name' => 'API Course',
             'description' => 'Course description',
@@ -72,6 +75,8 @@ class CourseApiTest extends TestCase
 
     public function test_course_api_returns_422_when_values_are_outside_allowed_ranges(): void
     {
+        $this->actingAs(User::factory()->create());
+
         $this->postJson(route('api.courses.store'), [
             'name' => 'Invalid API Course',
             'duration' => 0,
@@ -90,6 +95,8 @@ class CourseApiTest extends TestCase
 
     public function test_course_api_defaults_new_courses_to_active(): void
     {
+        $this->actingAs(User::factory()->create());
+
         $this->postJson(route('api.courses.store'), [
             'name' => 'Default Active Course',
             'duration' => 3,

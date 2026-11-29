@@ -13,7 +13,8 @@ class StudentCrudTest extends TestCase
 
     public function test_student_resource_routes_render_the_shared_layout_and_complete_crud(): void
     {
-        $this->actingAs(User::factory()->create());
+        $user = User::factory()->create();
+        $this->actingAs($user);
 
         $this->get(route('students.index'))
             ->assertOk()
@@ -34,7 +35,10 @@ class StudentCrudTest extends TestCase
             'date_of_birth' => '2000-01-02',
         ];
 
-        $this->post(route('students.store'), $attributes)
+        $this->post(route('students.store'), [
+            ...$attributes,
+            'user_id' => 999999,
+        ])
             ->assertRedirect(route('students.index'))
             ->assertSessionHas('success', 'Student Avery Student created successfully!');
 
@@ -45,6 +49,10 @@ class StudentCrudTest extends TestCase
             'email' => $attributes['email'],
             'phone' => $attributes['phone'],
             'address' => $attributes['address'],
+        ]);
+        $this->assertDatabaseHas('students', [
+            'id' => $student->id,
+            'user_id' => $user->id,
         ]);
 
         $this->get(route('students.index'))
@@ -87,14 +95,15 @@ class StudentCrudTest extends TestCase
 
     public function test_student_validation_rejects_duplicate_emails_without_changing_records(): void
     {
-        $this->actingAs(User::factory()->create());
+        $user = User::factory()->create();
+        $this->actingAs($user);
 
-        $existingStudent = Student::create([
+        $existingStudent = $user->students()->create([
             'name' => 'Existing Student',
             'email' => 'existing@example.test',
             'phone' => '555-0102',
         ]);
-        Student::create([
+        $user->students()->create([
             'name' => 'Another Student',
             'email' => 'taken@example.test',
             'phone' => '555-0104',
@@ -138,10 +147,11 @@ class StudentCrudTest extends TestCase
 
     public function test_student_content_is_escaped_in_the_details_page(): void
     {
-        $this->actingAs(User::factory()->create());
+        $user = User::factory()->create();
+        $this->actingAs($user);
 
         $scriptTag = '<script>alert(1)</script>';
-        $student = Student::create([
+        $student = $user->students()->create([
             'name' => $scriptTag,
             'email' => 'script@example.test',
             'phone' => '555-0105',

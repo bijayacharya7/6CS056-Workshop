@@ -8,18 +8,26 @@ use App\Http\Requests\Student\UpdateStudentRequest;
 use App\Http\Resources\StudentResource;
 use App\Models\Student;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Gate;
 
 class StudentController extends Controller
 {
-    public function index(): AnonymousResourceCollection
+    public function index(Request $request): AnonymousResourceCollection
     {
-        return StudentResource::collection(Student::all());
+        $students = $request->user()->role === 'admin'
+            ? Student::latest()->get()
+            : $request->user()->students()->latest()->get();
+
+        return StudentResource::collection($students);
     }
 
     public function store(StoreStudentRequest $request): JsonResponse
     {
-        $student = Student::create($request->validated());
+        $student = $request->user()->role === 'admin'
+            ? Student::create($request->validated())
+            : $request->user()->students()->create($request->validated());
 
         return (new StudentResource($student))
             ->response()
@@ -28,11 +36,15 @@ class StudentController extends Controller
 
     public function show(Student $student): StudentResource
     {
+        Gate::authorize('manage-student', $student);
+
         return new StudentResource($student);
     }
 
     public function update(UpdateStudentRequest $request, Student $student): StudentResource
     {
+        Gate::authorize('manage-student', $student);
+
         $student->update($request->validated());
 
         return new StudentResource($student->fresh());
@@ -40,6 +52,8 @@ class StudentController extends Controller
 
     public function destroy(Student $student): JsonResponse
     {
+        Gate::authorize('manage-student', $student);
+
         $student->delete();
 
         return response()->json(null, 204);

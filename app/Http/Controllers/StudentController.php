@@ -5,15 +5,18 @@ namespace App\Http\Controllers;
 use App\Models\Student;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class StudentController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         return view('student.list', [
-            'students' => Student::all(),
+            'students' => $request->user()->role === 'admin'
+                ? Student::latest()->get()
+                : $request->user()->students()->latest()->get(),
         ]);
     }
 
@@ -26,7 +29,10 @@ class StudentController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $student = Student::create($request->validate($this->rules()));
+        $attributes = $request->validate($this->rules());
+        $student = $request->user()->role === 'admin'
+            ? Student::create($attributes)
+            : $request->user()->students()->create($attributes);
 
         return redirect()
             ->route('students.index')
@@ -35,6 +41,8 @@ class StudentController extends Controller
 
     public function show(Student $student): View
     {
+        Gate::authorize('manage-student', $student);
+
         return view('student.detail', [
             'student' => $student,
         ]);
@@ -42,6 +50,8 @@ class StudentController extends Controller
 
     public function edit(Student $student): View
     {
+        Gate::authorize('manage-student', $student);
+
         return view('student.edit', [
             'student' => $student,
         ]);
@@ -49,6 +59,8 @@ class StudentController extends Controller
 
     public function update(Request $request, Student $student): RedirectResponse
     {
+        Gate::authorize('manage-student', $student);
+
         $student->update($request->validate($this->rules($student)));
 
         return redirect()
@@ -58,6 +70,8 @@ class StudentController extends Controller
 
     public function destroy(Student $student): RedirectResponse
     {
+        Gate::authorize('manage-student', $student);
+
         $student->delete();
 
         return redirect()
@@ -75,7 +89,7 @@ class StudentController extends Controller
                 'max:255',
                 Rule::unique('students', 'email')->ignore($student?->id),
             ],
-            'phone' => ['required', 'string', 'max:20'],
+            'phone' => ['nullable', 'string', 'max:20'],
             'address' => ['nullable', 'string', 'max:500'],
             'date_of_birth' => ['nullable', 'date'],
         ];
