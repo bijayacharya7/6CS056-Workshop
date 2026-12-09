@@ -141,16 +141,27 @@ class Workshop4AuthTest extends TestCase
         $this->actingAs($admin)
             ->get(route('students.index'))
             ->assertOk()
-            ->assertSee('First Student')
-            ->assertSee('Second Student');
+            ->assertDontSee('First Student')
+            ->assertDontSee('Second Student');
 
         $this->actingAs($firstStudent)
             ->get(route('students.index'))
             ->assertOk()
-            ->assertSee('First Student')
+            ->assertDontSee('First Student')
             ->assertDontSee('Second Student');
 
-        $this->get(route('students.show', $secondRecord))
+        $this->getJson(route('students.data'))
+            ->assertOk()
+            ->assertJsonCount(1, 'students')
+            ->assertJsonPath('students.0.name', 'First Student');
+
+        $this->actingAs($admin)
+            ->getJson(route('students.data'))
+            ->assertOk()
+            ->assertJsonCount(2, 'students');
+
+        $this->actingAs($firstStudent)
+            ->get(route('students.show', $secondRecord))
             ->assertForbidden();
 
         $this->getJson(route('api.students.index'))

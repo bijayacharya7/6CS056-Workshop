@@ -115,6 +115,42 @@ class CourseCrudTest extends TestCase
         $this->get(route('courses.show', 999999))->assertNotFound();
     }
 
+    public function test_course_search_matches_names_and_only_returns_courses_the_user_can_manage(): void
+    {
+        $owner = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $ownedCourse = $owner->courses()->create([
+            'name' => 'Laravel Fundamentals',
+            'duration' => 4,
+            'fee' => 100,
+            'difficulty' => 'Easy',
+        ]);
+        $otherUser->courses()->create([
+            'name' => 'Laravel Advanced',
+            'duration' => 6,
+            'fee' => 150,
+            'difficulty' => 'Medium',
+        ]);
+        $otherUser->courses()->create([
+            'name' => 'PHP Basics',
+            'duration' => 3,
+            'fee' => 75,
+            'difficulty' => 'Easy',
+        ]);
+
+        $this->actingAs($owner)
+            ->getJson(route('courses.search', ['search' => 'Laravel']))
+            ->assertOk()
+            ->assertJsonCount(1)
+            ->assertJsonPath('0.id', $ownedCourse->id);
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)
+            ->getJson(route('courses.search', ['search' => 'Laravel']))
+            ->assertOk()
+            ->assertJsonCount(2);
+    }
+
     public function test_course_content_is_escaped_in_the_details_page(): void
     {
         $user = User::factory()->create();
